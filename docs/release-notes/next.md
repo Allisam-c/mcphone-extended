@@ -12,6 +12,8 @@
 - ESS 钱包页：实时查询余额、输入玩家名/金额转账、手动刷新；聊天回包解析成页面数据，不刷屏。
 - ESS 钱包页外观按斗地主钱包复刻：深蓝头图、橙色四分之一圆、白色圆角卡片与金色按钮。
 - 修复 ESS 钱包余额不同步：聊天转发桥接曾被 HomesSync 的早退挡住，现在余额回包先交给钱包解析，聊天栏已显示的 Balance 能正确落到页面。
+- ESS 钱包按斗地主钱包完整复刻：转账页（在线玩家列表 + 输入）、钻+/钻- 兑换、全部/收入/支出标签与本地流水记录都齐了。
+- 新增服务端 /esswallet buy|sell <数量>：按 100 金币 = 1 钻石与 NeoEssentials 经济兑换，反射调用 ESS API，没装 ESS 只会提示、不会崩。
 - 交付包命名改为 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar`，不再把上游版本拼进文件名；上游基线写在 README。
 
 ### 改进
@@ -36,6 +38,8 @@
 - ESS Wallet page: live balance, recipient/amount input for transfers, and manual refresh. Chat replies are parsed into page data instead of spamming chat.
 - ESS Wallet page visuals now follow the Doudizhu wallet: navy header, orange quarter-circle, white rounded card and gold buttons.
 - Fixed ESS wallet balance not syncing: the chat bridge sat behind HomesSync's early return; balance replies are now parsed before that check.
+- ESS Wallet is now a full clone of the Doudizhu wallet: transfer view with online player list, diamond +/- exchange, All/Income/Expense tabs and a local ledger.
+- Added server-side /esswallet buy|sell <amount>: converts between NeoEssentials coins and diamonds at 100 coins = 1 diamond. ESS API is called reflectively so a missing ESS only produces a message, never a crash.
 - Delivery jars are now named `MCphoneExtend-<loader>-<MC-version>-<fork-version>.jar`; the upstream version is documented in the README instead of the file name.
 
 ### Improved

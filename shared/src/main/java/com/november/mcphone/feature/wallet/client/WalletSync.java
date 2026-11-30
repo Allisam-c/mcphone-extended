@@ -36,6 +36,18 @@ public final class WalletSync {
         return conn.getCommands().getRoot().getChild("balance") != null;
     }
 
+    /** 服务器有没有我们的 /esswallet 兑换命令 */
+    public static boolean serverHasEssWallet() {
+        ClientPacketListener conn = Minecraft.getInstance().getConnection();
+        if (conn == null || conn.getCommands() == null) return true;
+        return conn.getCommands().getRoot().getChild("esswallet") != null;
+    }
+
+    /** 兑换后延迟重取余额 */
+    public static void scheduleResync(long delayMs) {
+        schedule(delayMs, WalletSync::startSync);
+    }
+
     /** 打开页面 / 手动刷新：开一个短暂捕获窗口，发 /balance */
     public static void startSync() {
         syncing = true;

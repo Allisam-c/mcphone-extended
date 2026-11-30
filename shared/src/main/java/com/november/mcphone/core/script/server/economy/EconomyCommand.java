@@ -27,6 +27,7 @@ public final class EconomyCommand {
                         .requires(src -> com.november.mcphone.platform.PlayerAccess.admin(src))
                         .then(Commands.literal("status").executes(ctx -> status(ctx.getSource())))
                         .then(Commands.literal("audit").executes(ctx -> audit(ctx.getSource())))));
+        com.november.mcphone.feature.wallet.server.EssWalletCommand.register(dispatcher);
     }
 
     /**
