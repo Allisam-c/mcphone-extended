@@ -4,6 +4,8 @@
 
 **Minecraft 26.3 / 26.2 / 26.1.2**（NeoForge / Fabric、Java 25）· **Minecraft 1.21.1**（NeoForge / Fabric）· **Minecraft 1.20.1**（Forge 47.4.0+）· 客户端与服务端都需安装
 
+> 上游基线：november521/mcphone **1.12.1**（26.3 移植参考 Beijingdragon233/mcphone_fabric）。本 fork 的版本从 `1.0.0` 起，jar 文件名按 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar` 命名，不再把上游版本拼进文件名。
+
 [下载：Modrinth](https://modrinth.com/mod/mcphone) ·
 [CurseForge](https://www.curseforge.com/minecraft/mc-mods/mcphone) ·
 [更新日志](../../releases)

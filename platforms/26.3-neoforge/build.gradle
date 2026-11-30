@@ -380,3 +380,18 @@ def loaderAssertionModClasses = loaderAssertionFolders.files.collect {
         }
     }
 }
+
+// 交付包命名：MCphoneExtend-<loader>-<mc版本>-<fork版本>.jar
+// 文件名只放加载器、MC 版本和自己的版本；上游版本写在 README，不放进文件名。
+// 保留 Gradle 原有 jar 名给 CI 按确切路径取件，这里额外产一份好认的交付包。
+def deliverMc = project.minecraft_version
+def deliverFork = repoProps.getProperty('fork_version')
+tasks.register('copyExtendedJar', Copy) {
+    dependsOn tasks.named('jar')
+    from(tasks.named('jar').flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir('libs'))
+    rename { "MCphoneExtend-neoforge-${deliverMc}-${deliverFork}.jar" }
+}
+tasks.named('build') {
+    finalizedBy tasks.named('copyExtendedJar')
+}
