@@ -77,14 +77,23 @@ public final class WalletPage implements IPhonePage {
         }
     }
 
-    private static void poseTwo(Object p, String name, float a, float b) {
+    private static void poseTransform(Object p, String name, float a, float b, float c) {
         for (Method m : p.getClass().getMethods()) {
-            if (!m.getName().equals(name) || m.getParameterCount() != 2) continue;
+            if (!m.getName().equals(name)) continue;
             Class<?>[] t = m.getParameterTypes();
             try {
-                if (t[0] == float.class && t[1] == float.class) m.invoke(p, (float) a, (float) b);
-                else if (t[0] == double.class && t[1] == double.class) m.invoke(p, (double) a, (double) b);
-                return;
+                if (t.length == 2 && t[0] == float.class && t[1] == float.class) {
+                    m.invoke(p, a, b);
+                    return;
+                }
+                if (t.length == 2 && t[0] == double.class && t[1] == double.class) {
+                    m.invoke(p, (double) a, (double) b);
+                    return;
+                }
+                if (t.length == 3 && t[0] == double.class && t[1] == double.class && t[2] == double.class) {
+                    m.invoke(p, (double) a, (double) b, (double) c);
+                    return;
+                }
             } catch (Throwable ignored) {}
         }
     }
@@ -92,8 +101,8 @@ public final class WalletPage implements IPhonePage {
     private void text(GuiGraphics g, Font font, String value, int dx, int dy, int color) {
         Object p = pose(g);
         poseNoArg(p, "pushMatrix", "pushPose");
-        poseTwo(p, "translate", X(dx), Y(dy));
-        poseTwo(p, "scale", scale, scale);
+        poseTransform(p, "translate", X(dx), Y(dy), 0.0f);
+        poseTransform(p, "scale", scale, scale, 1.0f);
         try {
             g.drawString(font, value, 0, 0, color, false);
         } finally {
