@@ -82,7 +82,7 @@ public final class WalletPage implements IPhonePage {
             if (!m.getName().equals(name) || m.getParameterCount() != 2) continue;
             Class<?>[] t = m.getParameterTypes();
             try {
-                if (t[0] == float.class && t[1] == float.class) m.invoke(p, a, b);
+                if (t[0] == float.class && t[1] == float.class) m.invoke(p, (float) a, (float) b);
                 else if (t[0] == double.class && t[1] == double.class) m.invoke(p, (double) a, (double) b);
                 return;
             } catch (Throwable ignored) {}
@@ -133,13 +133,13 @@ public final class WalletPage implements IPhonePage {
         baseY = c.y() + Math.round((c.height() - 360 * scale) / 2.0f);
 
         g.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), 0xFFF8F9FE);
-        g.fill(baseX, baseY, X(200), Y(150), NAVY);
-        drawArc(g, X(46), baseY, S(154));
+        g.fill(c.x(), c.y(), c.x() + c.width(), Y(150), NAVY);
+        drawArc(g, c.x() + c.width() - S(154), c.y(), S(154));
 
         text(g, font, who() + " " + tr("mcphone.wallet.of"), 12, 12, 0xFFC7CCE8);
         text(g, font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), 12, 26, WHITE);
         for (int i = 0; i < 3; ++i) {
-            g.fill(X(166), Y(16 + i * 6), X(186), Y(18 + i * 6), WHITE);
+            g.fill(c.x() + c.width() - S(34), Y(16 + i * 6), c.x() + c.width() - S(14), Y(18 + i * 6), WHITE);
         }
         if (!WalletSync.serverHasBalance() && !WalletSync.serverHasEssWallet()) {
             text(g, font, tr("mcphone.wallet.no_server"), 12, 170, NAVY);
