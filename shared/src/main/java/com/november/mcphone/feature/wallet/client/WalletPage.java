@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,6 +65,42 @@ public final class WalletPage implements IPhonePage {
     private int Y(int v) { return baseY + Math.round(v * scale); }
     private int S(int v) { return Math.max(1, Math.round(v * scale)); }
 
+    private static Object pose(GuiGraphics g) { return g.pose(); }
+
+    private static void poseNoArg(Object p, String... names) {
+        for (String name : names) {
+            for (Method m : p.getClass().getMethods()) {
+                if (m.getName().equals(name) && m.getParameterCount() == 0) {
+                    try { m.invoke(p); return; } catch (Throwable ignored) {}
+                }
+            }
+        }
+    }
+
+    private static void poseTwo(Object p, String name, float a, float b) {
+        for (Method m : p.getClass().getMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != 2) continue;
+            Class<?>[] t = m.getParameterTypes();
+            try {
+                if (t[0] == float.class && t[1] == float.class) m.invoke(p, a, b);
+                else if (t[0] == double.class && t[1] == double.class) m.invoke(p, (double) a, (double) b);
+                return;
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private void text(GuiGraphics g, Font font, String value, int dx, int dy, int color) {
+        Object p = pose(g);
+        poseNoArg(p, "pushMatrix", "pushPose");
+        poseTwo(p, "translate", X(dx), Y(dy));
+        poseTwo(p, "scale", scale, scale);
+        try {
+            g.drawString(font, value, 0, 0, color, false);
+        } finally {
+            poseNoArg(p, "popMatrix", "popPose");
+        }
+    }
+
     private static String tr(String key) { return Component.translatable(key).getString(); }
 
     private static String who() {
@@ -99,13 +136,13 @@ public final class WalletPage implements IPhonePage {
         g.fill(baseX, baseY, X(200), Y(150), NAVY);
         drawArc(g, X(46), baseY, S(154));
 
-        g.drawString(font, who() + " " + tr("mcphone.wallet.of"), X(12), Y(12), 0xFFC7CCE8, false);
-        g.drawString(font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), X(12), Y(26), WHITE, false);
+        text(g, font, who() + " " + tr("mcphone.wallet.of"), 12, 12, 0xFFC7CCE8);
+        text(g, font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), 12, 26, WHITE);
         for (int i = 0; i < 3; ++i) {
             g.fill(X(166), Y(16 + i * 6), X(186), Y(18 + i * 6), WHITE);
         }
         if (!WalletSync.serverHasBalance() && !WalletSync.serverHasEssWallet()) {
-            g.drawString(font, tr("mcphone.wallet.no_server"), X(12), Y(170), NAVY, false);
+            text(g, font, tr("mcphone.wallet.no_server"), 12, 170, NAVY);
             return;
         }
         if (view == 0) drawMain(g, font);
@@ -115,16 +152,14 @@ public final class WalletPage implements IPhonePage {
     private void drawMain(GuiGraphics g, Font font) {
         roundRect(g, X(10), Y(112), S(180), S(124), S(14), WHITE);
         roundRect(g, X(118), Y(112), S(72), S(62), S(14), CREAM);
-        g.drawString(font, tr("mcphone.wallet.account") + " · " + tr("mcphone.wallet.diamond") + " " + diamonds(),
-                X(24), Y(124), NAVY, false);
+        text(g, font, tr("mcphone.wallet.account") + " · " + diamonds(), 24, 124, NAVY);
         String count = trades.size() + " 笔";
-        g.drawString(font, count, X(152) - Math.round(font.width(count) * scale), Y(124), GREY, false);
+        text(g, font, count, 152 - font.width(count) / 2, 124, GREY);
 
         g.fill(X(24), Y(164), X(54), Y(177), ORANGE);
-        g.drawString(font, tr("mcphone.wallet.coin"), X(28), Y(167), WHITE, false);
+        text(g, font, tr("mcphone.wallet.coin"), 28, 167, WHITE);
         String bal = WalletSync.balance();
-        g.drawString(font, "--".equals(bal) ? "--" : bal, X(60), Y(158), NAVY, false);
-        if (WalletSync.isSyncing()) g.drawString(font, tr("mcphone.wallet.syncing"), X(24), Y(146), GREY, false);
+        text(g, font, "--".equals(bal) ? "--" : bal, 60, 158, NAVY);
 
         transferRect = new int[]{26, 196, 88, 28};
         buyRect = new int[]{120, 196, 30, 28};
@@ -132,39 +167,39 @@ public final class WalletPage implements IPhonePage {
         roundRect(g, X(26), Y(196), S(88), S(28), S(8), hit(transferRect, lastDx, lastDy) ? BUTTON_HOVER : BUTTON);
         roundRect(g, X(120), Y(196), S(30), S(28), S(8), hit(buyRect, lastDx, lastDy) ? BUTTON_HOVER : BUTTON);
         roundRect(g, X(154), Y(196), S(30), S(28), S(8), hit(sellRect, lastDx, lastDy) ? BUTTON_HOVER : BUTTON);
-        g.drawString(font, tr("mcphone.wallet.send"), X(70) - Math.round(font.width(tr("mcphone.wallet.send")) * scale / 2), Y(206), NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.diamond") + "+", X(125), Y(206), NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.diamond") + "-", X(159), Y(206), NAVY, false);
+        text(g, font, tr("mcphone.wallet.send"), 70 - font.width(tr("mcphone.wallet.send")) / 2, 206, NAVY);
+        text(g, font, tr("mcphone.wallet.diamond") + "+", 125, 206, NAVY);
+        text(g, font, tr("mcphone.wallet.diamond") + "-", 159, 206, NAVY);
 
         String[] tabs = new String[]{tr("mcphone.wallet.all"), tr("mcphone.wallet.income"), tr("mcphone.wallet.expense")};
         for (int i = 0; i < 3; ++i) {
-            g.drawString(font, tabs[i], X(tabXs[i]), Y(254), i == tab ? NAVY : GREY, false);
+            text(g, font, tabs[i], tabXs[i], 254, i == tab ? NAVY : GREY);
             if (i == tab) g.fill(X(tabXs[i]), Y(268), X(tabXs[i] + 26), Y(271), NAVY);
         }
         List<Trade> list = filtered();
         if (list.isEmpty()) {
             String empty = tr("mcphone.wallet.empty");
-            g.drawString(font, empty, X(100) - Math.round(font.width(empty) * scale / 2), Y(288), GREY, false);
+            text(g, font, empty, 100 - font.width(empty) / 2, 288, GREY);
             return;
         }
         int ry = 288;
         for (int i = 0; i < Math.min(5, list.size()); ++i) {
             Trade t = list.get(i);
-            g.drawString(font, t.text(), X(12), Y(ry), NAVY, false);
+            text(g, font, t.text(), 12, ry, NAVY);
             String val = (t.amount() > 0 ? "+" : "") + t.amount();
-            g.drawString(font, val, X(188) - Math.round(font.width(val) * scale), Y(ry), t.amount() >= 0 ? GREEN : RED, false);
+            text(g, font, val, 188 - font.width(val), ry, t.amount() >= 0 ? GREEN : RED);
             ry += 13;
         }
     }
 
     private void drawSend(GuiGraphics g, Font font) {
-        g.drawString(font, tr("mcphone.wallet.target_hint"), X(12), Y(170), NAVY, false);
+        text(g, font, tr("mcphone.wallet.target_hint"), 12, 170, NAVY);
         List<String> players = onlinePlayers();
         int ry = 186;
         for (int i = 0; i < Math.min(4, players.size()); ++i) {
             boolean hot = lastDx >= 10 && lastDx < 190 && lastDy >= ry && lastDy < ry + 16;
             roundRect(g, X(10), Y(ry), S(180), S(16), S(4), hot ? CREAM : WHITE);
-            g.drawString(font, players.get(i), X(16), Y(ry + 2), NAVY, false);
+            text(g, font, players.get(i), 16, ry + 2, NAVY);
             ry += 18;
         }
         targetRect = new int[]{10, 262, 180, 20};
@@ -175,8 +210,8 @@ public final class WalletPage implements IPhonePage {
         drawField(g, font, amountRect, tr("mcphone.wallet.amount"), amount.toString(), activeField == 2);
         roundRect(g, X(10), Y(310), S(86), S(22), S(6), hit(sendRect, lastDx, lastDy) ? BUTTON_HOVER : BUTTON);
         roundRect(g, X(104), Y(310), S(86), S(22), S(6), hit(cancelRect, lastDx, lastDy) ? BUTTON_HOVER : BUTTON);
-        g.drawString(font, tr("mcphone.wallet.confirm"), X(22), Y(316), NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.cancel"), X(116), Y(316), NAVY, false);
+        text(g, font, tr("mcphone.wallet.confirm"), 22, 316, NAVY);
+        text(g, font, tr("mcphone.wallet.cancel"), 116, 316, NAVY);
     }
 
     private static List<String> onlinePlayers() {
@@ -224,7 +259,7 @@ public final class WalletPage implements IPhonePage {
         roundRect(g, X(r[0]), Y(r[1]), S(r[2]), S(r[3]), S(5), active ? 0xFFE8F0FF : WHITE);
         g.renderOutline(X(r[0]), Y(r[1]), X(r[0] + r[2]), Y(r[1] + r[3]), active ? ORANGE : GREY);
         String shown = value.isEmpty() ? label : value;
-        g.drawString(font, shown, X(r[0] + 4), Y(r[1] + 5), NAVY, false);
+        text(g, font, shown, r[0] + 4, r[1] + 5, NAVY);
         if (active) {
             int cx = X(r[0] + 4) + Math.round(font.width(shown) * scale) + 1;
             g.fill(cx, Y(r[1] + 3), cx + 1, Y(r[1] + 17), ORANGE);
