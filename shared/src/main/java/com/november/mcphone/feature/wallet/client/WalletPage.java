@@ -13,11 +13,7 @@ import net.minecraft.world.item.Items;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * ESS 钱包页：按 happyddz 钱包完整复刻（深蓝头图、橙色四分之一圆、白色圆角卡片、
- * 转账 / 钻+ / 钻- / 收支标签 / 流水）。余额走 /balance，转账走 /pay，
- * 钻石兑换走服务器的 /esswallet buy|sell（100 金币 = 1 钻石，与斗地主一致）。
- */
+/** ESS 钱包页：坐标与 happyddz WalletPage 完全一致（200×360 设计坐标）。 */
 public final class WalletPage implements IPhonePage {
 
     private static final int NAVY = 0xFF212B68;
@@ -29,24 +25,17 @@ public final class WalletPage implements IPhonePage {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GREEN = 0xFF2E7D32;
     private static final int RED = 0xFFC62828;
-
-    private static final int MAX_TARGET = 32;
-    private static final int MAX_AMOUNT = 16;
     private static final long RATE = 100L;
 
-    private record Trade(String text, long amount, long at) {}
+    private record Trade(String text, long amount) {}
 
     private final StringBuilder target = new StringBuilder();
     private final StringBuilder amount = new StringBuilder();
     private final List<Trade> trades = new ArrayList<>();
-    private int activeField;
-    private int view;
-    private int tab;
-    private int lastX, lastY, lastW, lastH;
-
-    private int targetRect[], amountRect[], sendRect[], cancelRect[], cardRect[];
-    private int buyRect[], sellRect[], transferRect[], tabRects[];
-    private boolean sendHovered, cancelHovered, buyHovered, sellHovered, transferHovered;
+    private int activeField, view, tab, ox, oy;
+    private int transferRect[], buyRect[], sellRect[];
+    private int targetRect[], amountRect[], sendRect[], cancelRect[];
+    private final int[] tabXs = {14, 80, 146};
 
     @Override
     public void onOpen() {
@@ -58,18 +47,12 @@ public final class WalletPage implements IPhonePage {
     }
 
     @Override
-    public void tick() {
-        WalletSync.tick();
-    }
+    public void tick() { WalletSync.tick(); }
 
     @Override
-    public void onClose() {
-        activeField = 0;
-    }
+    public void onClose() { activeField = 0; }
 
-    private static String tr(String key) {
-        return Component.translatable(key).getString();
-    }
+    private static String tr(String key) { return Component.translatable(key).getString(); }
 
     private static String who() {
         Minecraft mc = Minecraft.getInstance();
@@ -96,128 +79,91 @@ public final class WalletPage implements IPhonePage {
     public void render(PhoneCanvas c) {
         GuiGraphics g = c.graphics();
         Font font = c.font();
-        int x = c.x();
-        int y = c.y();
-        int w = c.width();
-        int h = c.height();
+        ox = c.x();
+        oy = c.y();
         int mx = c.mouseX();
         int my = c.mouseY();
-        lastX = x; lastY = y; lastW = w; lastH = h;
 
-        g.fill(x, y, x + w, y + h, 0xFFF8F9FE);
-        int headerH = Math.min(150, Math.max(108, h * 2 / 5));
-        g.fill(x, y, x + w, y + headerH, NAVY);
-        drawArc(g, x + w - headerH, y, headerH);
-        g.drawString(font, who() + " " + tr("mcphone.wallet.of"), x + 12, y + 12, 0xFFC7CCE8, false);
-        g.drawString(font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), x + 12, y + 27, WHITE, false);
+        g.fill(ox, oy, ox + c.width(), oy + c.height(), 0xFFF8F9FE);
+        g.fill(ox, oy, ox + c.width(), oy + 150, NAVY);
+        drawArc(g, ox + c.width() - 154, oy, 154);
+        g.drawString(font, who() + " " + tr("mcphone.wallet.of"), ox + 12, oy + 12, 0xFFC7CCE8, false);
+        g.drawString(font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), ox + 12, oy + 26, WHITE, false);
         for (int i = 0; i < 3; ++i) {
-            g.fill(x + w - 34, y + 16 + i * 6, x + w - 14, y + 18 + i * 6, WHITE);
+            g.fill(ox + c.width() - 34, oy + 16 + i * 6, ox + c.width() - 14, oy + 18 + i * 6, WHITE);
         }
-
         if (!WalletSync.serverHasBalance() && !WalletSync.serverHasEssWallet()) {
-            int ty = y + headerH + 10;
-            for (String line : tr("mcphone.wallet.no_server").split("\n")) {
-                g.drawString(font, line, x + 10, ty, NAVY, false);
-                ty += font.lineHeight + 3;
-            }
+            g.drawString(font, tr("mcphone.wallet.no_server"), ox + 12, oy + 170, NAVY, false);
             return;
         }
-
-        if (view == 1) drawSendView(g, font, x, y, w, h, mx, my);
-        else drawMainView(g, font, x, y, w, h, mx, my, headerH);
+        if (view == 0) drawMain(g, font, mx, my);
+        else drawSend(g, font, mx, my);
     }
 
-    private void drawMainView(GuiGraphics g, Font font, int x, int y, int w, int h, int mx, int my, int headerH) {
-        int cardY = y + Math.max(56, headerH - 62);
-        int cardW = w - 20;
-        int cardH = Math.min(124, h - (cardY - y) - 96);
-        cardRect = new int[]{x + 10, cardY, cardW, cardH};
-        roundRect(g, cardRect[0], cardRect[1], cardW, cardH, 14, WHITE);
-        roundRect(g, cardRect[0] + cardW - 72, cardRect[1], 72, 62, 14, CREAM);
-
+    private void drawMain(GuiGraphics g, Font font, int mx, int my) {
+        roundRect(g, ox + 10, oy + 112, 180, 124, 14, WHITE);
+        roundRect(g, ox + 118, oy + 112, 72, 62, 14, CREAM);
         g.drawString(font, tr("mcphone.wallet.account") + " · " + tr("mcphone.wallet.diamond") + " " + diamonds(),
-                cardRect[0] + 14, cardRect[1] + 11, NAVY, false);
+                ox + 24, oy + 124, NAVY, false);
+        String count = trades.size() + " 笔";
+        g.drawString(font, count, ox + 152 - font.width(count), oy + 124, GREY, false);
+        g.fill(ox + 24, oy + 164, ox + 54, oy + 177, ORANGE);
+        g.drawString(font, tr("mcphone.wallet.coin"), ox + 28, oy + 167, WHITE, false);
         String bal = WalletSync.balance();
-        String balanceText = "--".equals(bal) ? "--" : bal;
-        int labelW = Math.max(34, font.width(tr("mcphone.wallet.coin")) + 10);
-        g.fill(cardRect[0] + 14, cardRect[1] + 39, cardRect[0] + 14 + labelW, cardRect[1] + 53, ORANGE);
-        g.drawString(font, tr("mcphone.wallet.coin"), cardRect[0] + 18, cardRect[1] + 41, WHITE, false);
-        g.drawString(font, balanceText, cardRect[0] + 20 + labelW, cardRect[1] + 36, NAVY, false);
-        if (WalletSync.isSyncing()) {
-            g.drawString(font, tr("mcphone.wallet.syncing"), cardRect[0] + 14, cardRect[1] + cardH - 18, GREY, false);
-        }
+        g.drawString(font, "--".equals(bal) ? "--" : bal, ox + 60, oy + 158, NAVY, false);
+        if (WalletSync.isSyncing()) g.drawString(font, tr("mcphone.wallet.syncing"), ox + 24, oy + 146, GREY, false);
 
-        int btnY = cardRect[1] + cardH - 34;
-        int tw = Math.min(88, cardW / 2 - 12);
-        transferRect = new int[]{cardRect[0] + 16, btnY, tw, 26};
-        buyRect = new int[]{cardRect[0] + 24 + tw, btnY, 30, 26};
-        sellRect = new int[]{cardRect[0] + 58 + tw, btnY, 30, 26};
-        transferHovered = hit(transferRect, mx, my);
-        buyHovered = hit(buyRect, mx, my);
-        sellHovered = hit(sellRect, mx, my);
-        roundRect(g, transferRect[0], transferRect[1], tw, 26, 8, transferHovered ? BUTTON_HOVER : BUTTON);
-        roundRect(g, buyRect[0], buyRect[1], 30, 26, 8, buyHovered ? BUTTON_HOVER : BUTTON);
-        roundRect(g, sellRect[0], sellRect[1], 30, 26, 8, sellHovered ? BUTTON_HOVER : BUTTON);
-        g.drawString(font, tr("mcphone.wallet.send"), transferRect[0] + (tw - font.width(tr("mcphone.wallet.send"))) / 2, btnY + 7, NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.diamond") + "+", buyRect[0] + 5, btnY + 7, NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.diamond") + "-", sellRect[0] + 5, btnY + 7, NAVY, false);
+        transferRect = new int[]{ox + 26, oy + 196, 88, 28};
+        buyRect = new int[]{ox + 120, oy + 196, 30, 28};
+        sellRect = new int[]{ox + 154, oy + 196, 30, 28};
+        roundRect(g, transferRect[0], transferRect[1], 88, 28, 8, hit(transferRect, mx, my) ? BUTTON_HOVER : BUTTON);
+        roundRect(g, buyRect[0], buyRect[1], 30, 28, 8, hit(buyRect, mx, my) ? BUTTON_HOVER : BUTTON);
+        roundRect(g, sellRect[0], sellRect[1], 30, 28, 8, hit(sellRect, mx, my) ? BUTTON_HOVER : BUTTON);
+        g.drawString(font, tr("mcphone.wallet.send"), ox + 70 - font.width(tr("mcphone.wallet.send")) / 2, oy + 206, NAVY, false);
+        g.drawString(font, tr("mcphone.wallet.diamond") + "+", ox + 125, oy + 206, NAVY, false);
+        g.drawString(font, tr("mcphone.wallet.diamond") + "-", ox + 159, oy + 206, NAVY, false);
 
         String[] tabs = new String[]{tr("mcphone.wallet.all"), tr("mcphone.wallet.income"), tr("mcphone.wallet.expense")};
-        int[] xs = new int[]{x + 14, x + 80, x + 146};
-        tabRects = xs;
-        int ty = cardRect[1] + cardH + 10;
         for (int i = 0; i < 3; ++i) {
-            g.drawString(font, tabs[i], xs[i], ty, i == tab ? NAVY : GREY, false);
-            if (i == tab) g.fill(xs[i], ty + font.lineHeight + 2, xs[i] + 26, ty + font.lineHeight + 5, NAVY);
+            g.drawString(font, tabs[i], ox + tabXs[i], oy + 254, i == tab ? NAVY : GREY, false);
+            if (i == tab) g.fill(ox + tabXs[i], oy + 268, ox + tabXs[i] + 26, oy + 271, NAVY);
         }
-
-        List<Trade> shown = filtered();
-        if (shown.isEmpty()) {
+        List<Trade> list = filtered();
+        if (list.isEmpty()) {
             String empty = tr("mcphone.wallet.empty");
-            g.drawString(font, empty, x + (w - font.width(empty)) / 2, ty + 36, GREY, false);
+            g.drawString(font, empty, ox + 100 - font.width(empty) / 2, oy + 288, GREY, false);
             return;
         }
-        int rowY = ty + 22;
-        int maxRows = Math.max(1, (y + h - 18 - rowY) / 14);
-        for (int i = 0; i < Math.min(maxRows, shown.size()); ++i) {
-            Trade t = shown.get(i);
-            g.drawString(font, t.text(), x + 14, rowY, NAVY, false);
+        int ry = oy + 288;
+        for (int i = 0; i < Math.min(5, list.size()); ++i) {
+            Trade t = list.get(i);
+            g.drawString(font, t.text(), ox + 12, ry, NAVY, false);
             String val = (t.amount() > 0 ? "+" : "") + t.amount();
-            g.drawString(font, val, x + w - 14 - font.width(val), rowY, t.amount() >= 0 ? GREEN : RED, false);
-            rowY += 14;
+            g.drawString(font, val, ox + 188 - font.width(val), ry, t.amount() >= 0 ? GREEN : RED, false);
+            ry += 13;
         }
     }
 
-    private void drawSendView(GuiGraphics g, Font font, int x, int y, int w, int h, int mx, int my) {
-        int top = y + 14;
-        g.drawString(font, tr("mcphone.wallet.target_hint"), x + 12, top, NAVY, false);
-        int listY = top + 16;
+    private void drawSend(GuiGraphics g, Font font, int mx, int my) {
+        g.drawString(font, tr("mcphone.wallet.target_hint"), ox + 12, oy + 170, NAVY, false);
         List<String> players = onlinePlayers();
-        int row = 0;
-        for (String name : players) {
-            int ry = listY + row * 18;
-            if (ry + 18 > y + h - 110) break;
-            boolean hot = mx >= x + 12 && mx < x + w - 12 && my >= ry && my < ry + 18;
-            if (hot) g.fill(x + 12, ry, x + w - 12, ry + 18, CREAM);
-            g.drawString(font, name, x + 16, ry + 3, NAVY, false);
-            ++row;
+        int ry = oy + 186;
+        for (int i = 0; i < Math.min(4, players.size()); ++i) {
+            boolean hot = mx >= ox + 10 && mx < ox + 190 && my >= ry && my < ry + 16;
+            roundRect(g, ox + 10, ry, 180, 16, 4, hot ? CREAM : WHITE);
+            g.drawString(font, players.get(i), ox + 16, ry + 2, NAVY, false);
+            ry += 18;
         }
-        int fieldY = y + h - 96;
-        targetRect = new int[]{x + 12, fieldY, w - 24, 20};
-        amountRect = new int[]{x + 12, fieldY + 24, w - 24, 20};
+        targetRect = new int[]{ox + 10, oy + 262, 180, 20};
+        amountRect = new int[]{ox + 10, oy + 286, 180, 20};
         drawField(g, font, targetRect, tr("mcphone.wallet.target"), target.toString(), activeField == 1);
         drawField(g, font, amountRect, tr("mcphone.wallet.amount"), amount.toString(), activeField == 2);
-
-        int by = fieldY + 50;
-        int bw = (w - 36) / 2;
-        sendRect = new int[]{x + 12, by, bw, 22};
-        cancelRect = new int[]{x + 24 + bw, by, bw, 22};
-        sendHovered = hit(sendRect, mx, my);
-        cancelHovered = hit(cancelRect, mx, my);
-        roundRect(g, sendRect[0], sendRect[1], bw, 22, 6, sendHovered ? BUTTON_HOVER : BUTTON);
-        roundRect(g, cancelRect[0], cancelRect[1], bw, 22, 6, cancelHovered ? BUTTON_HOVER : BUTTON);
-        g.drawString(font, tr("mcphone.wallet.confirm"), sendRect[0] + (bw - font.width(tr("mcphone.wallet.confirm"))) / 2, by + 5, NAVY, false);
-        g.drawString(font, tr("mcphone.wallet.cancel"), cancelRect[0] + (bw - font.width(tr("mcphone.wallet.cancel"))) / 2, by + 5, NAVY, false);
+        sendRect = new int[]{ox + 10, oy + 310, 86, 22};
+        cancelRect = new int[]{ox + 104, oy + 310, 86, 22};
+        roundRect(g, sendRect[0], sendRect[1], 86, 22, 6, hit(sendRect, mx, my) ? BUTTON_HOVER : BUTTON);
+        roundRect(g, cancelRect[0], cancelRect[1], 86, 22, 6, hit(cancelRect, mx, my) ? BUTTON_HOVER : BUTTON);
+        g.drawString(font, tr("mcphone.wallet.confirm"), ox + 22, oy + 316, NAVY, false);
+        g.drawString(font, tr("mcphone.wallet.cancel"), ox + 116, oy + 316, NAVY, false);
     }
 
     private static List<String> onlinePlayers() {
@@ -244,9 +190,7 @@ public final class WalletPage implements IPhonePage {
     private static void drawArc(GuiGraphics g, int left, int top, int size) {
         for (int row = 0; row < size; ++row) {
             int inset = (int) Math.round(size - Math.sqrt(Math.max(0.0, (double) size * size - (double) row * row)));
-            if (left + inset < left + size) {
-                g.fill(left + inset, top + row, left + size, top + row + 1, ORANGE);
-            }
+            if (left + inset < left + size) g.fill(left + inset, top + row, left + size, top + row + 1, ORANGE);
         }
     }
 
@@ -264,13 +208,13 @@ public final class WalletPage implements IPhonePage {
     }
 
     private static void drawField(GuiGraphics g, Font font, int[] r, String label, String value, boolean active) {
-        g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], 0x55000000);
+        roundRect(g, r[0], r[1], r[2], r[3], 5, active ? 0xFFE8F0FF : WHITE);
         g.renderOutline(r[0], r[1], r[0] + r[2], r[1] + r[3], active ? ORANGE : GREY);
         String shown = value.isEmpty() ? label : value;
-        g.drawString(font, shown, r[0] + 3, r[1] + 3, active ? WHITE : 0xFFC7CCE8, false);
+        g.drawString(font, shown, r[0] + 4, r[1] + 5, NAVY, false);
         if (active) {
-            int cx = r[0] + 3 + font.width(shown) + 1;
-            g.fill(cx, r[1] + 2, cx + 1, r[1] + 2 + font.lineHeight, WHITE);
+            int cx = r[0] + 4 + font.width(shown) + 1;
+            g.fill(cx, r[1] + 3, cx + 1, r[1] + 17, ORANGE);
         }
     }
 
@@ -285,8 +229,7 @@ public final class WalletPage implements IPhonePage {
         if (!t.isEmpty() && !a.isEmpty()) {
             WalletSync.requestPay(t, a);
             try {
-                long v = Math.abs(Long.parseLong(a));
-                trades.add(0, new Trade(tr("mcphone.wallet.to") + " " + t, -v, System.currentTimeMillis()));
+                trades.add(0, new Trade(tr("mcphone.wallet.to") + " " + t, -Math.abs(Long.parseLong(a))));
             } catch (NumberFormatException ignored) {}
         }
         activeField = 0;
@@ -296,7 +239,7 @@ public final class WalletPage implements IPhonePage {
     private void exchange(int dir) {
         sendCommand("/esswallet " + (dir > 0 ? "buy" : "sell") + " 1");
         trades.add(0, new Trade(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
-                dir > 0 ? -RATE : RATE, System.currentTimeMillis()));
+                dir > 0 ? -RATE : RATE));
         WalletSync.scheduleResync(2000L);
     }
 
@@ -305,35 +248,29 @@ public final class WalletPage implements IPhonePage {
         if (button != BUTTON_LEFT) return false;
         int mx = (int) mouseX;
         int my = (int) mouseY;
-
         if (view == 1) {
             if (hit(sendRect, mx, my)) { confirmPay(); return true; }
             if (hit(cancelRect, mx, my)) { view = 0; activeField = 0; return true; }
             if (hit(targetRect, mx, my)) { activeField = 1; return true; }
             if (hit(amountRect, mx, my)) { activeField = 2; return true; }
             List<String> players = onlinePlayers();
-            int listY = lastY + 30;
-            int row = (my - listY) / 18;
-            if (row >= 0 && row < players.size() && mx >= lastX + 12 && mx < lastX + lastW - 12) {
+            int index = (my - oy - 186) / 18;
+            if (index >= 0 && index < Math.min(4, players.size()) && mx >= ox + 10 && mx < ox + 190) {
                 target.setLength(0);
-                target.append(players.get(row));
+                target.append(players.get(index));
                 activeField = 2;
                 return true;
             }
             activeField = 0;
             return false;
         }
-
+        if (hit(transferRect, mx, my)) { view = 1; activeField = 1; return true; }
         if (hit(buyRect, mx, my)) { exchange(1); return true; }
         if (hit(sellRect, mx, my)) { exchange(-1); return true; }
-        if (hit(transferRect, mx, my)) { view = 1; activeField = 1; return true; }
-        if (tabRects != null && cardRect != null) {
-            int ty = cardRect[1] + cardRect[3] + 8;
-            for (int i = 0; i < tabRects.length; ++i) {
-                if (mx >= tabRects[i] && mx < tabRects[i] + 40 && my >= ty && my < ty + 22) {
-                    tab = i;
-                    return true;
-                }
+        for (int i = 0; i < 3; ++i) {
+            if (mx >= ox + tabXs[i] && mx < ox + tabXs[i] + 40 && my >= oy + 250 && my < oy + 272) {
+                tab = i;
+                return true;
             }
         }
         return false;
@@ -364,8 +301,8 @@ public final class WalletPage implements IPhonePage {
         if (codePoint == 8 || codePoint == 127) { deleteLastChar(); return true; }
         char ch = (char) codePoint;
         if (Character.isWhitespace(ch)) return true;
-        if (activeField == 1 && target.length() < MAX_TARGET) target.append(ch);
-        else if (activeField == 2 && ((ch >= '0' && ch <= '9') || ch == '.') && amount.length() < MAX_AMOUNT) amount.append(ch);
+        if (activeField == 1 && target.length() < 32) target.append(ch);
+        else if (activeField == 2 && ((ch >= '0' && ch <= '9') || ch == '.') && amount.length() < 16) amount.append(ch);
         return true;
     }
 }
