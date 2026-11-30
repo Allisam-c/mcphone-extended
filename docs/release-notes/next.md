@@ -10,6 +10,8 @@
 - 家园 App 联动页：支持服务器端 Mod 判定——手机端 Mod 是否"已装"由服务器命令树确认，没装的服务器端联动物不再出现在列表中。
 - ESS 钱包 App：新增独立钱包图标，余额与转账走服务器 NeoEssentials（/balance、/pay），与斗地主自带金币钱包并存，两边初始余额不同，一眼可区分。
 - ESS 钱包页：实时查询余额、输入玩家名/金额转账、手动刷新；聊天回包解析成页面数据，不刷屏。
+- ESS 钱包页外观按斗地主钱包复刻：深蓝头图、橙色四分之一圆、白色圆角卡片与金色按钮。
+- 修复 ESS 钱包余额不同步：聊天转发桥接曾被 HomesSync 的早退挡住，现在余额回包先交给钱包解析，聊天栏已显示的 Balance 能正确落到页面。
 - 交付包命名改为 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar`，不再把上游版本拼进文件名；上游基线写在 README。
 
 ### 改进
@@ -32,6 +34,8 @@
 - Home App integrations: server-side mod detection — a server-side companion mod shows as installed only when the server's command tree confirms it.
 - ESS Wallet App: a second, independent wallet icon backed by server NeoEssentials (/balance and /pay). It coexists with the Doudizhu wallet, and the two start with different balances so they are easy to tell apart.
 - ESS Wallet page: live balance, recipient/amount input for transfers, and manual refresh. Chat replies are parsed into page data instead of spamming chat.
+- ESS Wallet page visuals now follow the Doudizhu wallet: navy header, orange quarter-circle, white rounded card and gold buttons.
+- Fixed ESS wallet balance not syncing: the chat bridge sat behind HomesSync's early return; balance replies are now parsed before that check.
 - Delivery jars are now named `MCphoneExtend-<loader>-<MC-version>-<fork-version>.jar`; the upstream version is documented in the README instead of the file name.
 
 ### Improved

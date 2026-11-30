@@ -99,8 +99,9 @@ public final class HomesSync {
      * @return true = 这条是 /listhomes 的回包，调用方取消聊天事件，别刷进聊天栏
      */
     public static boolean onChat(String text) {
-        if (!syncing || text == null) return false;
-        boolean hide = false;
+        // ESS 钱包复用这条聊天转发链，必须放在 HomesSync 自己的早退之前
+        boolean hide = com.november.mcphone.feature.wallet.client.WalletSync.onChat(text);
+        if (!syncing || text == null) return hide;
         for (String line : text.split("\n")) {
             String t = line.replace("[NE]", "").trim();
             if (t.isEmpty()) continue;
@@ -116,8 +117,6 @@ public final class HomesSync {
                 hide = true;
             }
         }
-        // ESS 钱包复用这条聊天转发链，避免每个平台各写一份事件监听
-        if (com.november.mcphone.feature.wallet.client.WalletSync.onChat(text)) hide = true;
         return hide;
     }
 
