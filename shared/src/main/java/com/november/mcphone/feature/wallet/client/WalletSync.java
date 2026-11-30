@@ -1,0 +1,88 @@
+package com.november.mcphone.feature.wallet.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * ESS 钱包同步器：和 HomesSync 一样走聊天命令，不依赖任何服务器 API jar。
+ *
+ * NeoEssentials 的 /balance 回包格式是 "余额：{amount}{symbol}"（中文）或
+ * "Balance: {amount}{symbol}"（英文），这里只抓数字，显示时由本页面补符号。
+ */
+public final class WalletSync {
+    private static final Pattern BALANCE = Pattern.compile("(?:余额|Balance)\\s*[:：]\\s*([0-9]+(?:\\.[0-9]+)?)");
+    private static final long CAPTURE_WINDOW_MS = 3000L;
+
+    private static String balance = "--";
+    private static boolean syncing;
+    private static long captureUntilMs;
+    private static final List<long[]> timers = new ArrayList<>();
+    private static final List<Runnable> actions = new ArrayList<>();
+
+    private WalletSync() {}
+
+    public static String balance() { return balance; }
+    public static boolean isSyncing() { return syncing; }
+
+    /** 服务器命令树里有没有 balance（NeoEssentials 注册的就是它） */
+    public static boolean serverHasBalance() {
+        ClientPacketListener conn = Minecraft.getInstance().getConnection();
+        if (conn == null || conn.getCommands() == null) return true; // 未连接：乐观
+        return conn.getCommands().getRoot().getChild("balance") != null;
+    }
+
+    /** 打开页面 / 手动刷新：开一个短暂捕获窗口，发 /balance */
+    public static void startSync() {
+        syncing = true;
+        captureUntilMs = System.currentTimeMillis() + CAPTURE_WINDOW_MS;
+        send("balance");
+    }
+
+    /** /pay <玩家> <金额>，2 秒后重新取余额 */
+    public static void requestPay(String target, String amount) {
+        send("pay " + target + " " + amount);
+        schedule(2000L, WalletSync::startSync);
+    }
+
+    /** 平台侧聊天事件转发进来；返回 true 表示这条是余额回包，别刷进聊天栏 */
+    public static boolean onChat(String text) {
+        if (!syncing || text == null) return false;
+        boolean hide = false;
+        for (String line : text.split("\n")) {
+            String t = line.replace("[NE]", "").trim();
+            Matcher m = BALANCE.matcher(t);
+            if (m.find()) {
+                balance = m.group(1);
+                hide = true;
+            }
+        }
+        return hide;
+    }
+
+    /** 页面每 tick 调一次：关闭过期窗口，执行延迟任务 */
+    public static void tick() {
+        if (syncing && System.currentTimeMillis() > captureUntilMs) syncing = false;
+        for (int i = timers.size() - 1; i >= 0; --i) {
+            if (System.currentTimeMillis() >= timers.get(i)[0]) {
+                Runnable action = actions.remove(i);
+                timers.remove(i);
+                action.run();
+            }
+        }
+    }
+
+    private static void schedule(long delayMs, Runnable action) {
+        timers.add(new long[]{System.currentTimeMillis() + delayMs});
+        actions.add(action);
+    }
+
+    private static void send(String cmd) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) mc.player.connection.sendCommand(cmd);
+    }
+}

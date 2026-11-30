@@ -116,6 +116,8 @@ public final class HomesSync {
                 hide = true;
             }
         }
+        // ESS 钱包复用这条聊天转发链，避免每个平台各写一份事件监听
+        if (com.november.mcphone.feature.wallet.client.WalletSync.onChat(text)) hide = true;
         return hide;
     }
 
