@@ -351,7 +351,7 @@ public final class WalletPage implements IPhonePage {
         if (dir < 0 && diamonds() <= 0) {
             return; // 和 happyddz 一致：身上没钻石，点卖钻石什么都不发生
         }
-        sendCommand("/esswallet " + (dir > 0 ? "buy" : "sell") + " 1");
+        sendCommand("esswallet " + (dir > 0 ? "buy" : "sell") + " 1"); // sendCommand 不能带前导斜杠
         trades.add(0, new Trade(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
                 dir > 0 ? -RATE : RATE));
         WalletSync.scheduleResync(2000L);
