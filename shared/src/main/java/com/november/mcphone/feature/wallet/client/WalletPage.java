@@ -31,11 +31,8 @@ public final class WalletPage implements IPhonePage {
     private static final int RED = 0xFFC62828;
     private static final long RATE = 100L;
 
-    private record Trade(String text, long amount) {}
-
     private final StringBuilder target = new StringBuilder();
     private final StringBuilder amount = new StringBuilder();
-    private final List<Trade> trades = new ArrayList<>();
     private int activeField, view, tab;
     private int lastDx = -1, lastDy = -1;
     private String notice = "";
@@ -179,8 +176,6 @@ public final class WalletPage implements IPhonePage {
         roundRect(g, X(10), Y(112), S(180), S(124), S(14), WHITE);
         roundRect(g, X(118), Y(112), S(72), S(62), S(14), CREAM);
         text(g, font, tr("mcphone.wallet.account") + " · " + tr("mcphone.wallet.diamond") + " " + diamonds(), 24, 124, NAVY);
-        String count = trades.size() + " 笔";
-        text(g, font, count, 152 - font.width(count) / 2, 124, GREY);
 
         g.fill(X(24), Y(164), X(54), Y(177), ORANGE);
         text(g, font, tr("mcphone.wallet.coin"), 28, 167, WHITE);
@@ -202,7 +197,9 @@ public final class WalletPage implements IPhonePage {
             text(g, font, tabs[i], tabXs[i], 254, i == tab ? NAVY : GREY);
             if (i == tab) g.fill(X(tabXs[i]), Y(268), X(tabXs[i] + 26), Y(271), NAVY);
         }
-        List<Trade> list = filtered();
+        String totals = "收 " + WalletLedger.income() + "    支 " + WalletLedger.expense();
+        text(g, font, totals, 12, 274, GREY);
+        List<WalletLedger.Entry> list = filtered();
         if (list.isEmpty()) {
             String empty = tr("mcphone.wallet.empty");
             text(g, font, empty, 100 - font.width(empty) / 2, 288, GREY);
@@ -210,10 +207,10 @@ public final class WalletPage implements IPhonePage {
         }
         int ry = 288;
         for (int i = 0; i < Math.min(5, list.size()); ++i) {
-            Trade t = list.get(i);
-            text(g, font, t.text(), 12, ry, NAVY);
-            String val = (t.amount() > 0 ? "+" : "") + t.amount();
-            text(g, font, val, 188 - font.width(val), ry, t.amount() >= 0 ? GREEN : RED);
+            WalletLedger.Entry t = list.get(i);
+            text(g, font, ago(t.at) + "  " + t.text, 12, ry, NAVY);
+            String val = (t.amount > 0 ? "+" : "") + t.amount;
+            text(g, font, val, 188 - font.width(val), ry, t.amount >= 0 ? GREEN : RED);
             ry += 13;
         }
     }
@@ -275,14 +272,22 @@ public final class WalletPage implements IPhonePage {
         return out;
     }
 
-    private List<Trade> filtered() {
-        List<Trade> out = new ArrayList<>();
-        for (Trade t : trades) {
-            if (tab == 1 && t.amount() <= 0) continue;
-            if (tab == 2 && t.amount() >= 0) continue;
+    private List<WalletLedger.Entry> filtered() {
+        List<WalletLedger.Entry> out = new ArrayList<>();
+        for (WalletLedger.Entry t : WalletLedger.all()) {
+            if (tab == 1 && t.amount <= 0) continue;
+            if (tab == 2 && t.amount >= 0) continue;
             out.add(t);
         }
         return out;
+    }
+
+    private static String ago(long at) {
+        long diff = Math.max(0L, System.currentTimeMillis() - at);
+        if (diff < 60000L) return "刚刚";
+        if (diff < 3600000L) return (diff / 60000L) + "分钟前";
+        if (diff < 86400000L) return (diff / 3600000L) + "小时前";
+        return (diff / 86400000L) + "天前";
     }
 
     private static void drawArc(GuiGraphics g, int left, int top, int size) {
@@ -335,7 +340,7 @@ public final class WalletPage implements IPhonePage {
         if (!t.isEmpty() && !a.isEmpty()) {
             WalletSync.requestPay(t, a);
             try {
-                trades.add(0, new Trade(tr("mcphone.wallet.to") + " " + t, -Math.abs(Long.parseLong(a))));
+                WalletLedger.add(tr("mcphone.wallet.to") + " " + t, -Math.abs(Long.parseLong(a)));
             } catch (NumberFormatException ignored) {}
         }
         activeField = 0;
@@ -351,9 +356,15 @@ public final class WalletPage implements IPhonePage {
         if (dir < 0 && diamonds() <= 0) {
             return; // 和 happyddz 一致：身上没钻石，点卖钻石什么都不发生
         }
+        if (dir > 0) {
+            String bal = WalletSync.balance();
+            try {
+                if (!"--".equals(bal) && Double.parseDouble(bal) < RATE) return; // 钱不够，静默
+            } catch (NumberFormatException ignored) {}
+        }
         sendCommand("esswallet " + (dir > 0 ? "buy" : "sell") + " 1"); // sendCommand 不能带前导斜杠
-        trades.add(0, new Trade(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
-                dir > 0 ? -RATE : RATE));
+        WalletLedger.add(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
+                dir > 0 ? -RATE : RATE);
         WalletSync.scheduleResync(2000L);
     }
 

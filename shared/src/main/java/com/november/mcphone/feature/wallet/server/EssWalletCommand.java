@@ -53,8 +53,15 @@ public final class EssWalletCommand {
                 src.sendFailure(Component.literal("[ESS钱包] 背包放不下 " + amount + " 颗钻石"));
                 return 0;
             }
+            BigDecimal current = essBalance(uuid);
+            if (current == null) {
+                src.sendFailure(Component.literal("[ESS钱包] 服务器未安装 NeoEssentials"));
+                return 0;
+            }
+            if (current.compareTo(cost) < 0) {
+                return 0; // 和 happyddz 一致：钱不够静默无事发生
+            }
             if (!essCall("withdraw", uuid, cost)) {
-                src.sendFailure(Component.literal("[ESS钱包] 金币不足或服务器未安装 NeoEssentials"));
                 return 0;
             }
             player.getInventory().add(new ItemStack(Items.DIAMOND, amount));
@@ -73,6 +80,17 @@ public final class EssWalletCommand {
         }
         src.sendSuccess(() -> Component.literal("[ESS钱包] 已卖出 " + amount + " 钻石，获得 " + cost.toPlainString() + " 金币"), false);
         return 1;
+    }
+
+    private static BigDecimal essBalance(UUID uuid) {
+        try {
+            Class<?> api = Class.forName("com.zerog.neoessentials.api.EconomyAPI");
+            Method m = api.getMethod("getBalance", UUID.class);
+            Object result = m.invoke(null, uuid);
+            return result instanceof BigDecimal b ? b : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static boolean essCall(String method, UUID uuid, BigDecimal value) {
