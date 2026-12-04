@@ -63,8 +63,7 @@ public final class EssWalletCommand {
         }
 
         if (countDiamonds(player) < amount) {
-            src.sendFailure(Component.literal("[ESS钱包] 背包钻石不足"));
-            return 0;
+            return 0; // 与原版一致：钻石不够就静默无事发生
         }
         takeDiamonds(player, amount);
         if (!essCall("deposit", uuid, cost)) {

@@ -38,6 +38,8 @@ public final class WalletPage implements IPhonePage {
     private final List<Trade> trades = new ArrayList<>();
     private int activeField, view, tab;
     private int lastDx = -1, lastDy = -1;
+    private String notice = "";
+    private long noticeUntil;
 
     private float scale = 1.0f;
     private int baseX, baseY;
@@ -157,7 +159,7 @@ public final class WalletPage implements IPhonePage {
         g.fill(c.x(), c.y(), c.x() + c.width(), Y(150), NAVY);
         drawArc(g, c.x() + c.width() - S(154), c.y(), S(154));
 
-        text(g, font, who() + " " + tr("mcphone.wallet.of"), 12, 12, 0xFFC7CCE8);
+        if (view == 0) text(g, font, who() + " " + tr("mcphone.wallet.of"), 12, 12, 0xFFC7CCE8);
         bigText(g, font, view == 0 ? tr("mcphone.wallet.title") : tr("mcphone.wallet.send"), 12, 26, WHITE, 2.0f);
         for (int i = 0; i < 3; ++i) {
             g.fill(c.x() + c.width() - S(34), Y(16 + i * 6), c.x() + c.width() - S(14), Y(18 + i * 6), WHITE);
@@ -168,6 +170,9 @@ public final class WalletPage implements IPhonePage {
         }
         if (view == 0) drawMain(g, font);
         else drawSend(g, font);
+        if (System.currentTimeMillis() < noticeUntil) {
+            text(g, font, notice, 100 - font.width(notice) / 2, 330, ORANGE);
+        }
     }
 
     private void drawMain(GuiGraphics g, Font font) {
@@ -338,6 +343,14 @@ public final class WalletPage implements IPhonePage {
     }
 
     private void exchange(int dir) {
+        if (!WalletSync.serverHasEssWallet()) {
+            notice = tr("mcphone.wallet.server_missing");
+            noticeUntil = System.currentTimeMillis() + 2500L;
+            return;
+        }
+        if (dir < 0 && diamonds() <= 0) {
+            return; // 和 happyddz 一致：身上没钻石，点卖钻石什么都不发生
+        }
         sendCommand("/esswallet " + (dir > 0 ? "buy" : "sell") + " 1");
         trades.add(0, new Trade(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
                 dir > 0 ? -RATE : RATE));
