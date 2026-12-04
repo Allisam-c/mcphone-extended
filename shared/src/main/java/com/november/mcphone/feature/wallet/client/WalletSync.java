@@ -3,6 +3,7 @@ package com.november.mcphone.feature.wallet.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -41,6 +42,17 @@ public final class WalletSync {
         ClientPacketListener conn = Minecraft.getInstance().getConnection();
         if (conn == null || conn.getCommands() == null) return true;
         return conn.getCommands().getRoot().getChild("esswallet") != null;
+    }
+
+    /** 本地立即调整余额，马上反映到 UI，再短暂延迟后重新同步 */
+    public static void adjustBalance(long delta) {
+        try {
+            BigDecimal current = new BigDecimal(balance);
+            balance = current.add(BigDecimal.valueOf(delta)).stripTrailingZeros().toPlainString();
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        schedule(600L, WalletSync::startSync);
     }
 
     /** 兑换后延迟重取余额 */

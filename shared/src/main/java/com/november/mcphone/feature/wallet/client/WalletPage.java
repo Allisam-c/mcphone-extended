@@ -176,6 +176,8 @@ public final class WalletPage implements IPhonePage {
         roundRect(g, X(10), Y(112), S(180), S(124), S(14), WHITE);
         roundRect(g, X(118), Y(112), S(72), S(62), S(14), CREAM);
         text(g, font, tr("mcphone.wallet.account") + " · " + tr("mcphone.wallet.diamond") + " " + diamonds(), 24, 124, NAVY);
+        String records = WalletLedger.all().size() + " 笔";
+        text(g, font, records, 182 - font.width(records), 124, GREY);
 
         g.fill(X(24), Y(164), X(54), Y(177), ORANGE);
         text(g, font, tr("mcphone.wallet.coin"), 28, 167, WHITE);
@@ -340,6 +342,7 @@ public final class WalletPage implements IPhonePage {
         if (!t.isEmpty() && !a.isEmpty()) {
             WalletSync.requestPay(t, a);
             try {
+                WalletSync.adjustBalance(-Math.abs(Long.parseLong(a)));
                 WalletLedger.add(tr("mcphone.wallet.to") + " " + t, -Math.abs(Long.parseLong(a)));
             } catch (NumberFormatException ignored) {}
         }
@@ -363,6 +366,7 @@ public final class WalletPage implements IPhonePage {
             } catch (NumberFormatException ignored) {}
         }
         sendCommand("esswallet " + (dir > 0 ? "buy" : "sell") + " 1"); // sendCommand 不能带前导斜杠
+        WalletSync.adjustBalance(dir > 0 ? -RATE : RATE);
         WalletLedger.add(tr(dir > 0 ? "mcphone.wallet.buy_diamond" : "mcphone.wallet.sell_diamond"),
                 dir > 0 ? -RATE : RATE);
         WalletSync.scheduleResync(2000L);

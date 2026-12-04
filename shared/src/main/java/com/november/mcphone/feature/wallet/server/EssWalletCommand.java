@@ -65,8 +65,7 @@ public final class EssWalletCommand {
                 return 0;
             }
             player.getInventory().add(new ItemStack(Items.DIAMOND, amount));
-            src.sendSuccess(() -> Component.literal("[ESS钱包] 已用 " + cost.toPlainString() + " 金币兑换 " + amount + " 钻石"), false);
-            return 1;
+            return 1; // 和 happyddz 一致：成功不刷聊天栏，页面自己更新
         }
 
         if (countDiamonds(player) < amount) {
@@ -78,8 +77,7 @@ public final class EssWalletCommand {
             src.sendFailure(Component.literal("[ESS钱包] 服务器经济不可用，钻石已退回"));
             return 0;
         }
-        src.sendSuccess(() -> Component.literal("[ESS钱包] 已卖出 " + amount + " 钻石，获得 " + cost.toPlainString() + " 金币"), false);
-        return 1;
+        return 1; // 和 happyddz 一致：成功不刷聊天栏，页面自己更新
     }
 
     private static BigDecimal essBalance(UUID uuid) {
