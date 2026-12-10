@@ -2,6 +2,7 @@ package com.november.mcphone.feature.wallet.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,6 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class WalletSync {
     private static final Pattern BALANCE = Pattern.compile("(?:余额|Balance)\\s*[:：]\\s*([0-9]+(?:\\.[0-9]+)?)");
+    private static final Pattern RECEIVED = Pattern.compile("(?:Received|收到)\\s+([0-9]+(?:\\.[0-9]+)?)\\S*\\s+(?:from|来自)\\s+(\\S+)");
     private static final long CAPTURE_WINDOW_MS = 3000L;
 
     private static String balance = "--";
@@ -75,14 +77,30 @@ public final class WalletSync {
 
     /** 平台侧聊天事件转发进来；返回 true 表示这条是余额回包，别刷进聊天栏 */
     public static boolean onChat(String text) {
-        if (!syncing || text == null) return false;
+        if (text == null) return false;
         boolean hide = false;
         for (String line : text.split("\n")) {
             String t = line.replace("[NE]", "").trim();
-            Matcher m = BALANCE.matcher(t);
-            if (m.find()) {
-                balance = m.group(1);
-                hide = true;
+            Matcher r = RECEIVED.matcher(t);
+            if (r.find()) {
+                long amount;
+                try {
+                    amount = Math.round(Double.parseDouble(r.group(1)));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (amount > 0) {
+                    WalletLedger.add(Component.translatable("mcphone.wallet.received_from", r.group(2)).getString(), amount);
+                    adjustBalance(amount);
+                }
+                continue;
+            }
+            if (syncing) {
+                Matcher m = BALANCE.matcher(t);
+                if (m.find()) {
+                    balance = m.group(1);
+                    hide = true;
+                }
             }
         }
         return hide;

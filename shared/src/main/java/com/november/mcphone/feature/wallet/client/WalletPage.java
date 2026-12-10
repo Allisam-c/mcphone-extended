@@ -323,10 +323,18 @@ public final class WalletPage implements IPhonePage {
         }
     }
 
+    private static long balanceValue() {
+        try {
+            return (long) Double.parseDouble(WalletSync.balance());
+        } catch (NumberFormatException ignored) {
+            return Long.MAX_VALUE;
+        }
+    }
+
     private void adjustAmount(long delta) {
         long v = 0;
         try { v = Long.parseLong(amount.toString().isEmpty() ? "0" : amount.toString()); } catch (NumberFormatException ignored) {}
-        v = Math.max(0L, v + delta);
+        v = Math.max(0L, Math.min(balanceValue(), v + delta));
         amount.setLength(0);
         amount.append(v);
     }
@@ -341,10 +349,15 @@ public final class WalletPage implements IPhonePage {
         String a = amount.toString().trim();
         // 没有收款人或没有金额：按钮是灰的，点了也不该离开当前页
         if (t.isEmpty() || a.isEmpty()) return;
-        WalletSync.requestPay(t, a);
         try {
             long value = Math.abs(Long.parseLong(a));
             if (value <= 0L) return;
+            if (value > balanceValue()) {
+                notice = tr("mcphone.wallet.insufficient");
+                noticeUntil = System.currentTimeMillis() + 2500L;
+                return;
+            }
+            WalletSync.requestPay(t, a);
             WalletSync.adjustBalance(-value);
             WalletLedger.add(tr("mcphone.wallet.to") + " " + t, -value);
         } catch (NumberFormatException ignored) {
