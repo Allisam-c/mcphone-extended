@@ -620,7 +620,7 @@
   "mcphone.wallet.confirm_send": "Confirm transfer",
   "mcphone.wallet.server_missing": "Server does not have MCphone installed; update the server jar",
   "mcphone.wallet.insufficient": "Insufficient balance",
-  "mcphone.wallet.received_from": "Received from {0}",
+  "mcphone.wallet.received_from": "Received from %s",
   "mcphone.wallet.hint": "Pay runs /pay <player> <amount>; result appears in chat.",
   "mcphone.homes.syncing": "Syncing homes from server...",
   "mcphone.homes.confirm_hint": "Deletion needs confirm: click [Confirm] in chat",
