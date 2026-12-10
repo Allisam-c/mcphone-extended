@@ -356,8 +356,15 @@ public final class PhoneScreenRegistry {
         // 走 SpiLoader 而不是直接 for-each ServiceLoader：一个附属构造失败不该中断整个扫描
         int count = 0;
         boolean found = false;
+        java.util.List<IPhoneApp> discovered = new java.util.ArrayList<>();
         for (IPhoneApp app : SpiLoader.loadSafely(IPhoneApp.class, "App")) {
+            discovered.add(app);
             found = true;
+        }
+        // 内建 App 永远排在附属 App 前面；同一命名空间内维持 SPI 原顺序
+        discovered.sort(java.util.Comparator.comparingInt(
+                app -> MCphone.MODID.equals(app.getId().getNamespace()) ? 0 : 1));
+        for (IPhoneApp app : discovered) {
             // register 会调第三方的 getId()/isAvailable()，同样要兜
             try {
                 if (register(app)) count++;
@@ -391,6 +398,7 @@ public final class PhoneScreenRegistry {
         List<String> installed;
         List<String> known;
         JsonElement home;
+        int layout;
     }
 
     /** 解析状态文件里的一条 id，解析不了返回 null。裸串（老文件）补成 mcphone: —— 不能用 ResourceLocation.parse，它补成 minecraft: 会作废老玩家的状态 */
@@ -512,6 +520,7 @@ public final class PhoneScreenRegistry {
 
     private static void loadState() {
         List<HomeArrangement.StoredEntry> home = null;
+        boolean needsLayoutMigration = false;
         Set<ResourceLocation> known = new HashSet<>();
         // 有序：这一串的顺序就是玩家上次摆好的主屏顺序
         Set<ResourceLocation> installed = new LinkedHashSet<>();
@@ -520,6 +529,7 @@ public final class PhoneScreenRegistry {
             try (Reader r = Files.newBufferedReader(stateFile, StandardCharsets.UTF_8)) {
                 State s = GSON.fromJson(r, State.class);
                 if (s != null) {
+                    needsLayoutMigration = s.layout < 2;
                     parseStoredIds(s.installed, installed);
                     parseStoredIds(s.known, known);
                     try {
@@ -549,6 +559,7 @@ public final class PhoneScreenRegistry {
         }
 
         HOME.restore(installedIds(), home);
+        if (needsLayoutMigration) HOME.moveAddonAppsToEnd();
         syncInstalledOrder();
 
         MCphone.LOGGER.info("[MCphone] 已安装 {} / 目录 {} 个 App",
@@ -569,6 +580,7 @@ public final class PhoneScreenRegistry {
         if (stateFile == null) return;
 
         State s = new State();
+        s.layout = 2;
         s.installed = installedIds();
         s.home = GSON.toJsonTree(HOME.snapshot());
         s.known = CATALOG.keySet().stream().map(ResourceLocation::toString).toList();
