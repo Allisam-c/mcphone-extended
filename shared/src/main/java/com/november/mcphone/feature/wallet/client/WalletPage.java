@@ -339,12 +339,16 @@ public final class WalletPage implements IPhonePage {
     private void confirmPay() {
         String t = target.toString().trim();
         String a = amount.toString().trim();
-        if (!t.isEmpty() && !a.isEmpty()) {
-            WalletSync.requestPay(t, a);
-            try {
-                WalletSync.adjustBalance(-Math.abs(Long.parseLong(a)));
-                WalletLedger.add(tr("mcphone.wallet.to") + " " + t, -Math.abs(Long.parseLong(a)));
-            } catch (NumberFormatException ignored) {}
+        // 没有收款人或没有金额：按钮是灰的，点了也不该离开当前页
+        if (t.isEmpty() || a.isEmpty()) return;
+        WalletSync.requestPay(t, a);
+        try {
+            long value = Math.abs(Long.parseLong(a));
+            if (value <= 0L) return;
+            WalletSync.adjustBalance(-value);
+            WalletLedger.add(tr("mcphone.wallet.to") + " " + t, -value);
+        } catch (NumberFormatException ignored) {
+            return;
         }
         activeField = 0;
         view = 0;
