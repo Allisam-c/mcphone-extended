@@ -15,6 +15,7 @@
 - ESS 钱包按斗地主钱包完整复刻：转账页（在线玩家列表 + 输入）、钻+/钻- 兑换、全部/收入/支出标签与本地流水记录都齐了。
 - 新增服务端 /esswallet buy|sell <数量>：按 100 金币 = 1 钻石与 NeoEssentials 经济兑换，反射调用 ESS API，没装 ESS 只会提示、不会崩。
 - 交付包命名改为 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar`，不再把上游版本拼进文件名；上游基线写在 README。
+- 手机钱包 App 主菜单名称由「ESS 钱包」改为「钱包」；斗地主自带的旧钱包 App 已从 SPI 隐藏，只保留手机这一套。
 
 ### 改进
 
@@ -41,6 +42,7 @@
 - ESS Wallet is now a full clone of the Doudizhu wallet: transfer view with online player list, diamond +/- exchange, All/Income/Expense tabs and a local ledger.
 - Added server-side /esswallet buy|sell <amount>: converts between NeoEssentials coins and diamonds at 100 coins = 1 diamond. ESS API is called reflectively so a missing ESS only produces a message, never a crash.
 - Delivery jars are now named `MCphoneExtend-<loader>-<MC-version>-<fork-version>.jar`; the upstream version is documented in the README instead of the file name.
+- The phone wallet app is now labeled "Wallet" in the launcher; the old Doudizhu wallet app is hidden from SPI so only the phone wallet remains.
 
 ### Improved
 
