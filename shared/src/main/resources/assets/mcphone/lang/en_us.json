@@ -624,6 +624,7 @@
   "mcphone.wallet.game_entry": "%s %s %s coins",
   "mcphone.wallet.game_win": "win",
   "mcphone.wallet.game_lose": "lose",
+  "mcphone.wallet.admin_adjust": "Admin adjustment",
   "mcphone.wallet.hint": "Pay runs /pay <player> <amount>; result appears in chat.",
   "mcphone.homes.syncing": "Syncing homes from server...",
   "mcphone.homes.confirm_hint": "Deletion needs confirm: click [Confirm] in chat",

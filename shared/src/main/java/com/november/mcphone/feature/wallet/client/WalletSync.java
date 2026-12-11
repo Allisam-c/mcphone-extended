@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class WalletSync {
     private static final Pattern BALANCE = Pattern.compile("(?:余额|Balance)\\s*[:：]\\s*([0-9]+(?:\\.[0-9]+)?)");
+    private static final Pattern ADMIN_ADJUST = Pattern.compile("\\[\\u8d26\\u76ee\\]\\s*([+-])\\s*([0-9]+)");
     private static final Pattern GAME_RESULT = Pattern.compile("\\[\\u68cb\\u5c40\\]\\s*(\\u6597\\u5730\\u4e3b|\\u4e94\\u5b50\\u68cb|\\u56f4\\u68cb)\\s*(\\u8d62|\\u8f93)\\s*([0-9]+)");
     private static final Pattern RECEIVED = Pattern.compile("(?:Received|收到)\\s+([0-9]+(?:\\.[0-9]+)?)\\S*\\s+(?:from|来自)\\s+(\\S+)");
     private static final long CAPTURE_WINDOW_MS = 3000L;
@@ -77,11 +78,31 @@ public final class WalletSync {
     }
 
     /** 平台侧聊天事件转发进来；返回 true 表示这条是余额回包，别刷进聊天栏 */
+    private static String tr(String key) {
+        return Component.translatable(key).getString();
+    }
+
     public static boolean onChat(String text) {
         if (text == null) return false;
         boolean hide = false;
         for (String line : text.split("\n")) {
             String t = line.replace("[NE]", "").trim();
+            Matcher a = ADMIN_ADJUST.matcher(t);
+            if (a.find()) {
+                long amount;
+                try {
+                    amount = Long.parseLong(a.group(2));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (amount > 0) {
+                    long delta = "+".equals(a.group(1)) ? amount : -amount;
+                    String note = t.replaceFirst("^\\[\\u8d26\\u76ee\\]\\s*[+-]?[0-9]+\\s*\\u91d1\\u5e01\\s*\\u00b7\\s*", "");
+                    WalletLedger.add(note.isEmpty() ? tr("mcphone.wallet.admin_adjust") : note, delta);
+                    adjustBalance(delta);
+                }
+                continue;
+            }
             Matcher g = GAME_RESULT.matcher(t);
             if (g.find()) {
                 long amount;

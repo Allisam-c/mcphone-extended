@@ -17,6 +17,7 @@
 - 交付包命名改为 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar`，不再把上游版本拼进文件名；上游基线写在 README。
 - 手机钱包 App 主菜单名称由「ESS 钱包」改为「钱包」；斗地主自带的旧钱包 App 已从 SPI 隐藏，只保留手机这一套。
 - 钱包流水补上三款游戏的输赢：斗地主/五子棋/围棋结算后服务端会播报一条收支，手机钱包自动记入「收入/支出」并即时更新余额。
+- 管理员用 /wallet set/add 调整金币时，会给玩家播报一条趣味说明（"你做了好心事，老天奖励了你 X 元"这类），手机钱包同样记入流水。
 
 ### 改进
 
@@ -45,6 +46,7 @@
 - Delivery jars are now named `MCphoneExtend-<loader>-<MC-version>-<fork-version>.jar`; the upstream version is documented in the README instead of the file name.
 - The phone wallet app is now labeled "Wallet" in the launcher; the old Doudizhu wallet app is hidden from SPI so only the phone wallet remains.
 - Wallet ledger now includes the three games: after a Dou Dizhu / Gomoku / Go match settles, the server announces the win/loss and the phone wallet records it as income or expense.
+- Admin coin adjustments via /wallet set/add now announce a playful line to the player (e.g. "you did a good deed and were rewarded"), and the phone wallet records the change.
 
 ### Improved
 
