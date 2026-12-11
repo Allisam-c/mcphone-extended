@@ -18,6 +18,7 @@ import java.util.regex.Pattern;
  */
 public final class WalletSync {
     private static final Pattern BALANCE = Pattern.compile("(?:余额|Balance)\\s*[:：]\\s*([0-9]+(?:\\.[0-9]+)?)");
+    private static final Pattern GAME_RESULT = Pattern.compile("\\[\\u68cb\\u5c40\\]\\s*(\\u6597\\u5730\\u4e3b|\\u4e94\\u5b50\\u68cb|\\u56f4\\u68cb)\\s*(\\u8d62|\\u8f93)\\s*([0-9]+)");
     private static final Pattern RECEIVED = Pattern.compile("(?:Received|收到)\\s+([0-9]+(?:\\.[0-9]+)?)\\S*\\s+(?:from|来自)\\s+(\\S+)");
     private static final long CAPTURE_WINDOW_MS = 3000L;
 
@@ -81,6 +82,25 @@ public final class WalletSync {
         boolean hide = false;
         for (String line : text.split("\n")) {
             String t = line.replace("[NE]", "").trim();
+            Matcher g = GAME_RESULT.matcher(t);
+            if (g.find()) {
+                long amount;
+                try {
+                    amount = Long.parseLong(g.group(3));
+                } catch (NumberFormatException e) {
+                    continue;
+                }
+                if (amount > 0) {
+                    boolean win = "\u8d62".equals(g.group(2));
+                    long delta = win ? amount : -amount;
+                    WalletLedger.add(Component.translatable("mcphone.wallet.game_entry",
+                            g.group(1),
+                            Component.translatable(win ? "mcphone.wallet.game_win" : "mcphone.wallet.game_lose").getString(),
+                            amount).getString(), delta);
+                    adjustBalance(delta);
+                }
+                continue;
+            }
             Matcher r = RECEIVED.matcher(t);
             if (r.find()) {
                 long amount;

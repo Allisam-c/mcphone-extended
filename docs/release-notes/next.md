@@ -16,6 +16,7 @@
 - 新增服务端 /esswallet buy|sell <数量>：按 100 金币 = 1 钻石与 NeoEssentials 经济兑换，反射调用 ESS API，没装 ESS 只会提示、不会崩。
 - 交付包命名改为 `MCphoneExtend-<加载器>-<MC版本>-<fork版本>.jar`，不再把上游版本拼进文件名；上游基线写在 README。
 - 手机钱包 App 主菜单名称由「ESS 钱包」改为「钱包」；斗地主自带的旧钱包 App 已从 SPI 隐藏，只保留手机这一套。
+- 钱包流水补上三款游戏的输赢：斗地主/五子棋/围棋结算后服务端会播报一条收支，手机钱包自动记入「收入/支出」并即时更新余额。
 
 ### 改进
 
@@ -43,6 +44,7 @@
 - Added server-side /esswallet buy|sell <amount>: converts between NeoEssentials coins and diamonds at 100 coins = 1 diamond. ESS API is called reflectively so a missing ESS only produces a message, never a crash.
 - Delivery jars are now named `MCphoneExtend-<loader>-<MC-version>-<fork-version>.jar`; the upstream version is documented in the README instead of the file name.
 - The phone wallet app is now labeled "Wallet" in the launcher; the old Doudizhu wallet app is hidden from SPI so only the phone wallet remains.
+- Wallet ledger now includes the three games: after a Dou Dizhu / Gomoku / Go match settles, the server announces the win/loss and the phone wallet records it as income or expense.
 
 ### Improved
 
