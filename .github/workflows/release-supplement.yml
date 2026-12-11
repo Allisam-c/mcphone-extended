@@ -92,7 +92,13 @@ jobs:
             ( cd "$PROJ" && ./gradlew compileJava -Pneo_version="$MIN_NEO" )
           fi
           mkdir -p dist
-          cp "$PROJ/build/libs/mcphone-${VERSION}.jar" "dist/mcphone-${VERSION}-${TARGET}.jar"
+          if [ "$TARGET" = "26.3-neoforge" ]; then
+            FORK=$(grep -E '^fork_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+            SRC_JAR="$PROJ/build/libs/MCphoneExtend-neoforge-26.3-${FORK}.jar"
+          else
+            SRC_JAR="$PROJ/build/libs/mcphone-${VERSION}.jar"
+          fi
+          cp "$SRC_JAR" "dist/mcphone-${VERSION}-${TARGET}.jar"
           cp "$RUNNER_TEMP/supplement/changelog.md" dist/changelog.md
           sha256sum "dist/mcphone-${VERSION}-${TARGET}.jar" >> "$GITHUB_STEP_SUMMARY"
 

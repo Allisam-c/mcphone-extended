@@ -86,6 +86,25 @@ public final class HomeArrangement {
         return apps;
     }
 
+    /** 一次性整理：内建 mcphone:* App 在前，附属 App 在后；文件夹保持原位。 */
+    public void moveAddonAppsToEnd() {
+        List<Entry> nativeApps = new ArrayList<>();
+        List<Entry> others = new ArrayList<>();
+        List<Entry> addons = new ArrayList<>();
+        for (Entry entry : entries) {
+            if (entry instanceof App app) {
+                if (app.id().startsWith("mcphone:")) nativeApps.add(entry);
+                else addons.add(entry);
+            } else {
+                others.add(entry);
+            }
+        }
+        entries.clear();
+        entries.addAll(nativeApps);
+        entries.addAll(others);
+        entries.addAll(addons);
+    }
+
     public void reconcile(List<String> installed) {
         restore(installed, snapshot());
     }

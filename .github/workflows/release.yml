@@ -232,7 +232,12 @@ jobs:
 
             # 【按确切文件名取，不要 find | head -1】。挑错就是把一个旧版本挂上
             # Release，玩家会真的下载。mod_version 是这次构建的唯一真值。
-            JAR="$PROJ/build/libs/mcphone-${NEW}.jar"
+            if [ "$T" = "26.3-neoforge" ]; then
+              FORK=$(grep -E '^fork_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+              JAR="$PROJ/build/libs/MCphoneExtend-neoforge-26.3-${FORK}.jar"
+            else
+              JAR="$PROJ/build/libs/mcphone-${NEW}.jar"
+            fi
             if [ ! -f "$JAR" ]; then
               echo "::error::没找到 $JAR。$PROJ/build/libs 下现有："
               ls -la "$PROJ/build/libs" || true

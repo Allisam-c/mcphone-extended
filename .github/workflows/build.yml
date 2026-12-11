@@ -127,7 +127,12 @@ jobs:
           mkdir -p dist
           # 【按确切文件名取，不要 find | head -1】。挑错的后果是发出一个旧版本或
           # 残缺包，而构建全绿、测试全绿，没有任何东西会告诉你。
-          JAR="${{ steps.b.outputs.proj }}/build/libs/mcphone-${{ steps.b.outputs.version }}.jar"
+          if [ '${{ matrix.target }}' = '26.3-neoforge' ]; then
+            FORK=$(grep -E '^fork_version=' gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+            JAR="${{ steps.b.outputs.proj }}/build/libs/MCphoneExtend-neoforge-26.3-${FORK}.jar"
+          else
+            JAR="${{ steps.b.outputs.proj }}/build/libs/mcphone-${{ steps.b.outputs.version }}.jar"
+          fi
           if [ ! -f "$JAR" ]; then
             echo "::error::没找到 $JAR。${{ steps.b.outputs.proj }}/build/libs 下现有："
             ls -la "${{ steps.b.outputs.proj }}/build/libs" || true

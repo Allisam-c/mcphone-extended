@@ -102,10 +102,11 @@ jobs:
           set -e
           API="$GITEA_URL/api/v1"
           TAG="${GITHUB_REF_NAME:-manual}"
-          JAR="workspace/platforms/26.3-neoforge/build/libs/mcphone-*.jar"
+          JAR="workspace/platforms/26.3-neoforge/build/libs/MCphoneExtend-neoforge-26.3-*.jar"
           JAR_FILE=$(ls $JAR | grep -v sources | head -1)   # 展开通配符并排除 sources jar
           [ -f "$JAR_FILE" ] || { echo "没找到 jar: $JAR"; exit 1; }
-          ASSET=$(echo "mcphone-26.3-neoforge-${TAG}.jar" | tr '+' '_')   # + 在 URL query 里会变空格
+          FORK=$(grep -E '^fork_version=' workspace/gradle.properties | cut -d= -f2- | tr -d '[:space:]')
+          ASSET="MCphoneExtend-neoforge-26.3-${FORK}.jar"
 
           REL_ID=$(curl -skf -X POST -H "Authorization: token $GITEA_TOKEN" \
             -H "Content-Type: application/json" \
