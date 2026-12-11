@@ -210,8 +210,10 @@ public final class WalletPage implements IPhonePage {
         int ry = 288;
         for (int i = 0; i < Math.min(5, list.size()); ++i) {
             WalletLedger.Entry t = list.get(i);
-            text(g, font, ago(t.at) + "  " + t.text, 12, ry, NAVY);
             String val = (t.amount > 0 ? "+" : "") + t.amount;
+            String label = ago(t.at) + "  " + t.text;
+            int room = 188 - font.width(val) - 10;
+            text(g, font, clip(font, label, Math.max(30, room)), 12, ry, NAVY);
             text(g, font, val, 188 - font.width(val), ry, t.amount >= 0 ? GREEN : RED);
             ry += 13;
         }
@@ -321,6 +323,16 @@ public final class WalletPage implements IPhonePage {
             int cx = X(r[0] + 4) + Math.round(font.width(shown) * scale) + 1;
             g.fill(cx, Y(r[1] + 3), cx + 1, Y(r[1] + 17), ORANGE);
         }
+    }
+
+    /** 太长的流水文案截断，避免压到右侧金额 */
+    private static String clip(Font font, String value, int maxWidth) {
+        if (font.width(value) <= maxWidth) return value;
+        String out = value;
+        while (out.length() > 1 && font.width(out + "…") > maxWidth) {
+            out = out.substring(0, out.length() - 1);
+        }
+        return out + "…";
     }
 
     private static long balanceValue() {

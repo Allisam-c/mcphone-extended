@@ -97,8 +97,8 @@ public final class WalletSync {
                 }
                 if (amount > 0) {
                     long delta = "+".equals(a.group(1)) ? amount : -amount;
-                    String note = t.replaceFirst("^\\[\\u8d26\\u76ee\\]\\s*[+-]?[0-9]+\\s*\\u91d1\\u5e01\\s*\\u00b7\\s*", "");
-                    WalletLedger.add(note.isEmpty() ? tr("mcphone.wallet.admin_adjust") : note, delta);
+                    // 流水只留短标签，趣味语留在聊天里
+                    WalletLedger.add(tr(delta > 0 ? "mcphone.wallet.admin_reward" : "mcphone.wallet.admin_take"), delta);
                     adjustBalance(delta);
                 }
                 continue;
